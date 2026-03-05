@@ -1,0 +1,47 @@
+# .github/workflows/daily-report.yml
+# Ejecuta PescAlert todos los días a las 5:00 AM hora de Perú (10:00 UTC)
+
+name: "🐟 PescAlert - Boletín Diario"
+
+on:
+  schedule:
+    # 10:00 UTC = 5:00 AM PET (Perú)
+    - cron: "0 10 * * *"
+
+  # Permite ejecución manual para testing
+  workflow_dispatch:
+
+jobs:
+  generate-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 📦 Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: 🐟 Run PescAlert
+        working-directory: src
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          PESCALERT_RECIPIENTS: ${{ secrets.PESCALERT_RECIPIENTS }}
+          PESCALERT_SENDER: ${{ secrets.PESCALERT_SENDER }}
+        run: python main.py
+
+      - name: 💾 Save report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boletin-${{ github.run_id }}
+          path: src/output/
+          retention-days: 30
